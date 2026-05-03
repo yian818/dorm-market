@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>校园宿舍闲置物品互换</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -13,83 +13,100 @@
             <p class="subtitle">让闲置物品流转起来</p>
         </header>
 
-        <main>
-            <!-- 发布物品区域 -->
-            <section class="publish-section">
-                <h2>📦 发布闲置物品</h2>
-                <form id="publishForm">
-                    <div class="form-group">
-                        <label for="itemName">物品名称 *</label>
-                        <input type="text" id="itemName" placeholder="例如：闲置书架、二手台灯等" required>
-                    </div>
+        <main class="main-content">
+            <!-- 左侧：发布区域 + 筛选区域 -->
+            <div class="left-column">
+                <!-- 发布物品区域 -->
+                <section class="section publish-section">
+                    <h2>📦 发布闲置物品</h2>
+                    <form id="publishForm" class="publish-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="itemName">物品名称 *</label>
+                                <input type="text" id="itemName" placeholder="例如：闲置书架、二手台灯" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="itemCategory">物品品类 *</label>
+                                <select id="itemCategory" required>
+                                    <option value="">请选择品类</option>
+                                    <option value="电子产品">电子产品</option>
+                                    <option value="生活用品">生活用品</option>
+                                    <option value="学习用品">学习用品</option>
+                                    <option value="体育用品">体育用品</option>
+                                    <option value="服饰配饰">服饰配饰</option>
+                                    <option value="其他">其他</option>
+                                </select>
+                            </div>
+                        </div>
 
-                    <div class="form-group">
-                        <label for="itemCategory">物品品类 *</label>
-                        <select id="itemCategory" required>
-                            <option value="">请选择品类</option>
-                            <option value="电子产品">电子产品</option>
-                            <option value="生活用品">生活用品</option>
-                            <option value="学习用品">学习用品</option>
-                            <option value="体育用品">体育用品</option>
-                            <option value="服饰配饰">服饰配饰</option>
-                            <option value="其他">其他</option>
-                        </select>
-                    </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="itemLocation">楼层宿舍 *</label>
+                                <input type="text" id="itemLocation" placeholder="例如：3号楼 302室" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="contactInfo">联系方式 *</label>
+                                <input type="text" id="contactInfo" placeholder="微信/手机号" required>
+                            </div>
+                        </div>
 
-                    <div class="form-group">
-                        <label for="itemLocation">楼层宿舍 *</label>
-                        <input type="text" id="itemLocation" placeholder="例如：3号楼 302室" required>
-                    </div>
+                        <div class="form-group">
+                            <label for="itemPrice">期望交换（可选）</label>
+                            <input type="text" id="itemPrice" placeholder="例如：换个充电宝、或者随便换">
+                        </div>
 
-                    <div class="form-group">
-                        <label for="itemPrice">期望交换（可选）</label>
-                        <input type="text" id="itemPrice" placeholder="例如：换个充电宝、或者随便换">
-                    </div>
+                        <div class="form-group">
+                            <label for="itemDescription">物品简介 *</label>
+                            <textarea id="itemDescription" rows="3" placeholder="描述物品的状态、使用情况等..." required></textarea>
+                        </div>
 
-                    <div class="form-group">
-                        <label for="itemDescription">物品简介 *</label>
-                        <textarea id="itemDescription" rows="3" placeholder="描述物品的状态、使用情况等..." required></textarea>
-                    </div>
+                        <button type="submit" class="submit-btn">发布物品</button>
+                    </form>
+                </section>
 
-                    <div class="form-group">
-                        <label for="contactInfo">联系方式 *</label>
-                        <input type="text" id="contactInfo" placeholder="例如：微信/手机号" required>
+                <!-- 筛选区域 -->
+                <section class="section filter-section">
+                    <h2>🔍 筛选物品</h2>
+                    <div class="filter-controls">
+                        <div class="filter-group">
+                            <label>按品类筛选</label>
+                            <select id="filterCategory">
+                                <option value="">全部品类</option>
+                                <option value="电子产品">电子产品</option>
+                                <option value="生活用品">生活用品</option>
+                                <option value="学习用品">学习用品</option>
+                                <option value="体育用品">体育用品</option>
+                                <option value="服饰配饰">服饰配饰</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>搜索关键词</label>
+                            <input type="text" id="searchKeyword" placeholder="搜索物品名称、描述...">
+                        </div>
                     </div>
-
-                    <button type="submit" class="submit-btn">发布物品</button>
-                </form>
-            </section>
-
-            <!-- 筛选区域 -->
-            <section class="filter-section">
-                <h2>🔍 筛选物品</h2>
-                <div class="filter-controls">
-                    <div class="filter-group">
-                        <label>按品类筛选：</label>
-                        <select id="filterCategory">
-                            <option value="">全部品类</option>
-                            <option value="电子产品">电子产品</option>
-                            <option value="生活用品">生活用品</option>
-                            <option value="学习用品">学习用品</option>
-                            <option value="体育用品">体育用品</option>
-                            <option value="服饰配饰">服饰配饰</option>
-                            <option value="其他">其他</option>
-                        </select>
+                    <div class="filter-stats">
+                        <span id="itemCount">共 0 件物品</span>
                     </div>
-                    <div class="filter-group">
-                        <label>搜索关键词：</label>
-                        <input type="text" id="searchKeyword" placeholder="搜索物品名称或描述...">
-                    </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
-            <!-- 物品列表 -->
-            <section class="items-section">
-                <h2>📋 闲置物品列表</h2>
-                <div id="itemsList" class="items-grid">
-                    <p class="empty-message">暂无闲置物品，快来发布第一个吧！</p>
-                </div>
-            </section>
+            <!-- 右侧：物品列表 -->
+            <div class="right-column">
+                <section class="section items-section">
+                    <div class="section-header">
+                        <h2>📋 闲置物品列表</h2>
+                        <span class="refresh-btn" id="refreshBtn">🔄 刷新</span>
+                    </div>
+                    <div id="itemsList" class="items-grid">
+                        <div class="empty-state">
+                            <div class="empty-icon">📦</div>
+                            <p class="empty-title">暂无闲置物品</p>
+                            <p class="empty-desc">快来发布第一个闲置物品吧！</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
         </main>
 
         <footer>

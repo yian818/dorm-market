@@ -1,215 +1,444 @@
-// 数据管理模块
-const DataManager = {
-    STORAGE_KEY: 'campus_swap_items',
+(function() {
+    'use strict';
 
-    // 获取所有物品
-    getAllItems() {
-        const items = localStorage.getItem(this.STORAGE_KEY);
-        return items ? JSON.parse(items) : [];
-    },
+    // ==================== 配置 ====================
+    const CONFIG = {
+        STORAGE_KEY: 'campus_swap_items_v2',
+        DUPLICATE_CHECK_INTERVAL: 30000,
+        MAX_ITEMS: 100
+    };
 
-    // 保存物品列表
-    saveItems(items) {
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));
-    },
+    // ==================== 工具函数 ====================
+    const Utils = {
+        escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        },
 
-    // 添加新物品
-    addItem(item) {
-        const items = this.getAllItems();
-        items.unshift(item);
-        this.saveItems(items);
-        return item;
-    },
+        formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hour = String(date.getHours()).padStart(2, '0');
+            const minute = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hour}:${minute}`;
+        },
 
-    // 删除物品
-    deleteItem(id) {
-        const items = this.getAllItems();
-        const filteredItems = items.filter(item => item.id !== id);
-        this.saveItems(filteredItems);
-        return filteredItems;
-    },
+        generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+        },
 
-    // 生成唯一ID
-    generateId() {
-        return Date.now().toString(36) + Math.random().toString(36).substr(2);
-    },
+        debounce(fn, delay) {
+            let timer = null;
+            return function(...args) {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+    };
 
-    // 格式化日期
-    formatDate(timestamp) {
-        const date = new Date(timestamp);
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        const hour = String(date.getHours()).padStart(2, '0');
-        const minute = String(date.getMinutes()).padStart(2, '0');
-        return `${year}-${month}-${day} ${hour}:${minute}`;
-    }
-};
+    // ==================== 数据管理模块 ====================
+    const DataManager = {
+        _lastSubmitTime: 0,
+        _lastSubmitData: null,
 
-// 渲染模块
-const Renderer = {
-    // 获取品类对应的颜色类
-    getCategoryClass(category) {
-        const categoryMap = {
+        getAllItems() {
+            try {
+                const items = localStorage.getItem(CONFIG.STORAGE_KEY);
+                return items ? JSON.parse(items) : [];
+            } catch (e) {
+                console.error('读取本地存储失败:', e);
+                return [];
+            }
+        },
+
+        saveItems(items) {
+            try {
+                if (items.length > CONFIG.MAX_ITEMS) {
+                    items = items.slice(0, CONFIG.MAX_ITEMS);
+                }
+                localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(items));
+                return true;
+            } catch (e) {
+                console.error('保存到本地存储失败:', e);
+                Toast.show('保存失败，存储空间已满', 'error');
+                return false;
+            }
+        },
+
+        addItem(item) {
+            const items = this.getAllItems();
+            items.unshift(item);
+            return this.saveItems(items);
+        },
+
+        deleteItem(id) {
+            const items = this.getAllItems();
+            const filteredItems = items.filter(item => item.id !== id);
+            return this.saveItems(filteredItems);
+        },
+
+        clearAllItems() {
+            try {
+                localStorage.removeItem(CONFIG.STORAGE_KEY);
+                return true;
+            } catch (e) {
+                console.error('清除数据失败:', e);
+                return false;
+            }
+        },
+
+        checkDuplicate(formData) {
+            const now = Date.now();
+            
+            if (now - this._lastSubmitTime > CONFIG.DUPLICATE_CHECK_INTERVAL) {
+                this._lastSubmitTime = now;
+                this._lastSubmitData = { ...formData };
+                return false;
+            }
+
+            if (!this._lastSubmitData) {
+                this._lastSubmitTime = now;
+                this._lastSubmitData = { ...formData };
+                return false;
+            }
+
+            const isDuplicate = 
+                this._lastSubmitData.name === formData.name &&
+                this._lastSubmitData.description === formData.description &&
+                this._lastSubmitData.location === formData.location &&
+                this._lastSubmitData.contact === formData.contact;
+
+            if (isDuplicate) {
+                return true;
+            }
+
+            this._lastSubmitTime = now;
+            this._lastSubmitData = { ...formData };
+            return false;
+        }
+    };
+
+    // ==================== Toast 提示模块 ====================
+    const Toast = {
+        container: null,
+
+        init() {
+            this.container = document.createElement('div');
+            this.container.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 10000;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            `;
+            document.body.appendChild(this.container);
+        },
+
+        show(message, type = 'success') {
+            if (!this.container) {
+                this.init();
+            }
+
+            const bgColor = type === 'success' ? '#10b981' : 
+                           type === 'error' ? '#ef4444' : '#f59e0b';
+            
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                padding: 12px 20px;
+                background: ${bgColor};
+                color: white;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                font-size: 0.9rem;
+                font-weight: 500;
+                animation: toastIn 0.3s ease-out;
+                max-width: 300px;
+                word-wrap: break-word;
+            `;
+            toast.textContent = message;
+            
+            this.container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }, 2500);
+        }
+    };
+
+    // 添加CSS动画
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // ==================== 渲染模块 ====================
+    const Renderer = {
+        _categoryClassMap: {
             '电子产品': 'category-电子产品',
             '生活用品': 'category-生活用品',
             '学习用品': 'category-学习用品',
             '体育用品': 'category-体育用品',
             '服饰配饰': 'category-服饰配饰',
             '其他': 'category-其他'
-        };
-        return categoryMap[category] || 'category-其他';
-    },
+        },
 
-    // 渲染单个物品卡片
-    renderItemCard(item) {
-        const categoryClass = this.getCategoryClass(item.category);
-        const formattedDate = DataManager.formatDate(item.createdAt);
+        getCategoryClass(category) {
+            return this._categoryClassMap[category] || 'category-其他';
+        },
 
-        return `
-            <div class="item-card" data-id="${item.id}">
-                <div class="item-header">
-                    <h3 class="item-name">${this.escapeHtml(item.name)}</h3>
-                    <span class="category-badge ${categoryClass}">${this.escapeHtml(item.category)}</span>
+        renderItemCard(item) {
+            const categoryClass = this.getCategoryClass(item.category);
+            const formattedDate = Utils.formatDate(item.createdAt);
+            const priceHtml = item.price ? 
+                `<div class="item-price">💱 ${Utils.escapeHtml(item.price)}</div>` : '';
+
+            return `
+                <div class="item-card" data-id="${item.id}">
+                    <div class="item-header">
+                        <span class="item-name">${Utils.escapeHtml(item.name)}</span>
+                        <span class="category-badge ${categoryClass}">${Utils.escapeHtml(item.category)}</span>
+                    </div>
+                    <div class="item-meta">
+                        <span class="item-location">📍 ${Utils.escapeHtml(item.location)}</span>
+                        ${priceHtml}
+                    </div>
+                    <div class="item-description">${Utils.escapeHtml(item.description)}</div>
+                    <div class="item-contact">
+                        <span>📞</span> ${Utils.escapeHtml(item.contact)}
+                    </div>
+                    <div class="item-footer">
+                        <span class="item-date">${formattedDate}</span>
+                        <button class="delete-btn" data-id="${item.id}">删除</button>
+                    </div>
                 </div>
-                <div class="item-location">${this.escapeHtml(item.location)}</div>
-                ${item.price ? `<div class="item-price">💱 ${this.escapeHtml(item.price)}</div>` : ''}
-                <div class="item-description">${this.escapeHtml(item.description)}</div>
-                <div class="item-contact">
-                    <strong>📞 联系方式：</strong>${this.escapeHtml(item.contact)}
+            `;
+        },
+
+        renderEmptyState() {
+            return `
+                <div class="empty-state">
+                    <div class="empty-icon">📦</div>
+                    <p class="empty-title">暂无闲置物品</p>
+                    <p class="empty-desc">快来发布第一个吧！</p>
                 </div>
-                <div class="item-footer">
-                    <span class="item-date">📅 ${formattedDate}</span>
-                    <button class="delete-btn" data-id="${item.id}">删除</button>
-                </div>
-            </div>
-        `;
-    },
+            `;
+        },
 
-    // HTML转义
-    escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    },
+        renderItems(items) {
+            const itemsList = document.getElementById('itemsList');
+            const countEl = document.getElementById('itemCount');
+            
+            if (!itemsList) return;
 
-    // 渲染物品列表
-    renderItems(items) {
-        const itemsList = document.getElementById('itemsList');
-        
-        if (items.length === 0) {
-            itemsList.innerHTML = '<p class="empty-message">暂无闲置物品，快来发布第一个吧！</p>';
-            return;
-        }
+            if (countEl) {
+                countEl.textContent = `共 ${items.length} 件`;
+            }
 
-        itemsList.innerHTML = items.map(item => this.renderItemCard(item)).join('');
+            if (items.length === 0) {
+                itemsList.innerHTML = this.renderEmptyState();
+                return;
+            }
 
-        // 绑定删除按钮事件
-        this.bindDeleteEvents();
-    },
+            itemsList.innerHTML = items.map(item => this.renderItemCard(item)).join('');
+            this.bindDeleteEvents();
+        },
 
-    // 绑定删除按钮事件
-    bindDeleteEvents() {
-        const deleteButtons = document.querySelectorAll('.delete-btn');
-        deleteButtons.forEach(button => {
-            button.addEventListener('click', (e) => {
-                const id = e.target.dataset.id;
-                if (confirm('确定要删除这条闲置物品信息吗？')) {
-                    DataManager.deleteItem(id);
-                    App.filterAndRenderItems();
+        bindDeleteEvents() {
+            const itemsList = document.getElementById('itemsList');
+            if (!itemsList) return;
+
+            itemsList.addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-btn')) {
+                    const id = e.target.dataset.id;
+                    if (id) {
+                        this.handleDelete(id, e.target);
+                    }
                 }
             });
-        });
+        },
+
+        handleDelete(id, button) {
+            const card = button.closest('.item-card');
+            if (!card) return;
+
+            const confirmDiv = document.createElement('div');
+            confirmDiv.className = 'delete-confirm';
+            confirmDiv.innerHTML = `
+                <span>确定删除？</span>
+                <button class="confirm-yes">确定</button>
+                <button class="confirm-no">取消</button>
+            `;
+
+            const footer = card.querySelector('.item-footer');
+            footer.style.display = 'none';
+            card.appendChild(confirmDiv);
+
+            confirmDiv.querySelector('.confirm-yes').onclick = () => {
+                DataManager.deleteItem(id);
+                card.style.transition = 'all 0.3s ease';
+                card.style.opacity = '0';
+                card.style.transform = 'translateX(100px)';
+                setTimeout(() => {
+                    App.filterAndRenderItems();
+                    Toast.show('已删除');
+                }, 300);
+            };
+
+            confirmDiv.querySelector('.confirm-no').onclick = () => {
+                confirmDiv.remove();
+                footer.style.display = 'flex';
+            };
+        }
+    };
+
+    // ==================== 主应用模块 ====================
+    const App = {
+        _isSubmitting: false,
+
+        init() {
+            this.bindEvents();
+            this.filterAndRenderItems();
+        },
+
+        bindEvents() {
+            const form = document.getElementById('publishForm');
+            if (form) {
+                form.addEventListener('submit', (e) => this.handleFormSubmit(e));
+            }
+
+            const filterCategory = document.getElementById('filterCategory');
+            const searchKeyword = document.getElementById('searchKeyword');
+
+            if (filterCategory) {
+                filterCategory.addEventListener('change', () => this.filterAndRenderItems());
+            }
+
+            if (searchKeyword) {
+                const debouncedFilter = Utils.debounce(() => this.filterAndRenderItems(), 300);
+                searchKeyword.addEventListener('input', debouncedFilter);
+            }
+
+            const refreshBtn = document.getElementById('refreshBtn');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', () => {
+                    this.filterAndRenderItems();
+                    Toast.show('已刷新');
+                });
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    this.filterAndRenderItems();
+                }
+            });
+        },
+
+        handleFormSubmit(e) {
+            e.preventDefault();
+
+            if (this._isSubmitting) {
+                Toast.show('请稍候，正在处理...', 'warning');
+                return;
+            }
+
+            const name = (document.getElementById('itemName')?.value || '').trim();
+            const category = document.getElementById('itemCategory')?.value || '';
+            const location = (document.getElementById('itemLocation')?.value || '').trim();
+            const price = (document.getElementById('itemPrice')?.value || '').trim();
+            const description = (document.getElementById('itemDescription')?.value || '').trim();
+            const contact = (document.getElementById('contactInfo')?.value || '').trim();
+
+            if (!name || !category || !location || !description || !contact) {
+                Toast.show('请填写所有必填项！', 'warning');
+                return;
+            }
+
+            const formData = { name, category, location, price, description, contact };
+
+            if (DataManager.checkDuplicate(formData)) {
+                Toast.show('请勿重复提交相同内容', 'warning');
+                return;
+            }
+
+            this._isSubmitting = true;
+
+            const item = {
+                id: Utils.generateId(),
+                ...formData,
+                createdAt: Date.now()
+            };
+
+            const success = DataManager.addItem(item);
+            
+            if (success) {
+                e.target.reset();
+                this.filterAndRenderItems();
+                Toast.show('发布成功！');
+
+                if (window.innerWidth <= 768) {
+                    const itemsList = document.getElementById('itemsList');
+                    if (itemsList) {
+                        itemsList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+            }
+
+            this._isSubmitting = false;
+        },
+
+        filterAndRenderItems() {
+            let items = DataManager.getAllItems();
+            
+            const filterCategory = document.getElementById('filterCategory');
+            const searchKeyword = document.getElementById('searchKeyword');
+
+            const selectedCategory = filterCategory?.value || '';
+            const keyword = (searchKeyword?.value || '').toLowerCase().trim();
+
+            if (selectedCategory) {
+                items = items.filter(item => item.category === selectedCategory);
+            }
+
+            if (keyword) {
+                items = items.filter(item => {
+                    const name = (item.name || '').toLowerCase();
+                    const description = (item.description || '').toLowerCase();
+                    const location = (item.location || '').toLowerCase();
+                    return name.includes(keyword) || 
+                           description.includes(keyword) || 
+                           location.includes(keyword);
+                });
+            }
+
+            Renderer.renderItems(items);
+        }
+    };
+
+    // ==================== 初始化 ====================
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => App.init());
+    } else {
+        App.init();
     }
-};
 
-// 主应用模块
-const App = {
-    // 初始化
-    init() {
-        this.bindEvents();
-        this.filterAndRenderItems();
-    },
+    window.App = App;
+    window.DataManager = DataManager;
 
-    // 绑定事件
-    bindEvents() {
-        // 表单提交事件
-        const form = document.getElementById('publishForm');
-        form.addEventListener('submit', (e) => this.handleFormSubmit(e));
-
-        // 筛选事件
-        const filterCategory = document.getElementById('filterCategory');
-        const searchKeyword = document.getElementById('searchKeyword');
-
-        filterCategory.addEventListener('change', () => this.filterAndRenderItems());
-        searchKeyword.addEventListener('input', () => this.filterAndRenderItems());
-    },
-
-    // 处理表单提交
-    handleFormSubmit(e) {
-        e.preventDefault();
-
-        const formData = {
-            id: DataManager.generateId(),
-            name: document.getElementById('itemName').value.trim(),
-            category: document.getElementById('itemCategory').value,
-            location: document.getElementById('itemLocation').value.trim(),
-            price: document.getElementById('itemPrice').value.trim(),
-            description: document.getElementById('itemDescription').value.trim(),
-            contact: document.getElementById('contactInfo').value.trim(),
-            createdAt: Date.now()
-        };
-
-        // 验证必填字段
-        if (!formData.name || !formData.category || !formData.location || 
-            !formData.description || !formData.contact) {
-            alert('请填写所有必填项！');
-            return;
-        }
-
-        // 保存数据
-        DataManager.addItem(formData);
-
-        // 重置表单
-        e.target.reset();
-
-        // 重新渲染列表
-        this.filterAndRenderItems();
-
-        // 显示成功提示
-        alert('物品发布成功！');
-
-        // 滚动到列表区域
-        document.getElementById('itemsList').scrollIntoView({ behavior: 'smooth' });
-    },
-
-    // 筛选并渲染物品
-    filterAndRenderItems() {
-        let items = DataManager.getAllItems();
-        
-        const selectedCategory = document.getElementById('filterCategory').value;
-        const keyword = document.getElementById('searchKeyword').value.toLowerCase().trim();
-
-        // 按品类筛选
-        if (selectedCategory) {
-            items = items.filter(item => item.category === selectedCategory);
-        }
-
-        // 按关键词搜索
-        if (keyword) {
-            items = items.filter(item => 
-                item.name.toLowerCase().includes(keyword) ||
-                item.description.toLowerCase().includes(keyword) ||
-                item.location.toLowerCase().includes(keyword)
-            );
-        }
-
-        // 渲染筛选后的结果
-        Renderer.renderItems(items);
-    }
-};
-
-// 页面加载完成后初始化
-document.addEventListener('DOMContentLoaded', () => {
-    App.init();
-});
+})();
