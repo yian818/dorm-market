@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园宿舍闲置物品互换</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏠 校园宿舍闲置物品互换</h1>
+            <p class="subtitle">让闲置物品流转起来</p>
+        </header>
+
+        <main>
+            <!-- 发布物品区域 -->
+            <section class="publish-section">
+                <h2>📦 发布闲置物品</h2>
+                <form id="publishForm">
+                    <div class="form-group">
+                        <label for="itemName">物品名称 *</label>
+                        <input type="text" id="itemName" placeholder="例如：闲置书架、二手台灯等" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="itemCategory">物品品类 *</label>
+                        <select id="itemCategory" required>
+                            <option value="">请选择品类</option>
+                            <option value="电子产品">电子产品</option>
+                            <option value="生活用品">生活用品</option>
+                            <option value="学习用品">学习用品</option>
+                            <option value="体育用品">体育用品</option>
+                            <option value="服饰配饰">服饰配饰</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="itemLocation">楼层宿舍 *</label>
+                        <input type="text" id="itemLocation" placeholder="例如：3号楼 302室" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="itemPrice">期望交换（可选）</label>
+                        <input type="text" id="itemPrice" placeholder="例如：换个充电宝、或者随便换">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="itemDescription">物品简介 *</label>
+                        <textarea id="itemDescription" rows="3" placeholder="描述物品的状态、使用情况等..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contactInfo">联系方式 *</label>
+                        <input type="text" id="contactInfo" placeholder="例如：微信/手机号" required>
+                    </div>
+
+                    <button type="submit" class="submit-btn">发布物品</button>
+                </form>
+            </section>
+
+            <!-- 筛选区域 -->
+            <section class="filter-section">
+                <h2>🔍 筛选物品</h2>
+                <div class="filter-controls">
+                    <div class="filter-group">
+                        <label>按品类筛选：</label>
+                        <select id="filterCategory">
+                            <option value="">全部品类</option>
+                            <option value="电子产品">电子产品</option>
+                            <option value="生活用品">生活用品</option>
+                            <option value="学习用品">学习用品</option>
+                            <option value="体育用品">体育用品</option>
+                            <option value="服饰配饰">服饰配饰</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>搜索关键词：</label>
+                        <input type="text" id="searchKeyword" placeholder="搜索物品名称或描述...">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 物品列表 -->
+            <section class="items-section">
+                <h2>📋 闲置物品列表</h2>
+                <div id="itemsList" class="items-grid">
+                    <p class="empty-message">暂无闲置物品，快来发布第一个吧！</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>📌 提示：数据保存在本地浏览器中，请定期备份重要信息</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
